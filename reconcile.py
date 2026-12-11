@@ -7,27 +7,26 @@ Rules (from the finance team):
    Rates come from the merchant contract as text, for example "2.9".
 """
 
+from decimal import Decimal, ROUND_HALF_UP
+
 
 def find_unsettled(payments, settlements):
     """Ids of the payments with no matching settlement, in the order of `payments`.
 
     payments and settlements are lists of dicts: {"payment_id": str, "amount_cents": int}.
     """
-    unsettled = []
-    for p in payments:
-        settled = False
-        for s in settlements:
-            if s["payment_id"] == p["payment_id"]:
-                settled = True
-                break
-        if not settled:
-            unsettled.append(p["payment_id"])
-    return unsettled
+    settled_pairs = {(s["payment_id"], s["amount_cents"]) for s in settlements}
+    return [
+        p["payment_id"]
+        for p in payments
+        if (p["payment_id"], p["amount_cents"]) not in settled_pairs
+    ]
 
 
 def merchant_fee_cents(amount_cents, rate_percent):
     """Fee in whole cents for one payment. rate_percent is text, for example "2.9"."""
-    return round(amount_cents * float(rate_percent) / 100)
+    fee = Decimal(amount_cents) * Decimal(rate_percent) / 100
+    return int(fee.quantize(Decimal("1"), rounding=ROUND_HALF_UP))
 
 
 if __name__ == "__main__":
